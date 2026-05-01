@@ -2,7 +2,7 @@ a = .3048; %meter/feet
 g = 9.81; %m/s^2 
 Cd_brakes=1.3;
 
-%Initial Conditions
+%Initial Conditions ( m;m/s)
 zBurn = [3236.9;803]*a;
 zMaxQ = [3640.5;811]*a;
 zCoast = [5990;731]*a;
@@ -14,24 +14,24 @@ z0 = zCoast;
 tspan = [0 120];
 
 function dz = freeFall_eom(t,z,g,Cd_brakes,A_brakes,delta_T)
-    D = .5*.3048; %radius of the rocket 3"
-    m = 50.12; % mass of rocket
-    A = pi*(D/2)^2; % cross sectional area of rocket
+    D = .5*a; %radius of the rocket, half a foot (m)"
+    m = 50.12; % mass of rocket (kg)
+    A = pi*(D/2)^2; % cross sectional area of rocket (m^2)
     Cd = .52; % drag coeff of rocket
-    t
-    x = z(1);
+    t;
+    x = z(1); %extract values from dynamic state
     dx = z(2);
     rho = alt_2_rho(x,g,delta_T);
-    % Calculate the drag force
+
+    % Calculate  acceleration due to drag force
     Fd = (.5*rho/m)*(dx^2)*((Cd*A)+(A_brakes*Cd_brakes));
 
-    % Create Dynamic State Derivative
-    ddx = -Fd-g;
-    dz = [dx; ddx];
+    % Change in dynamic state
+    dz = [dx; -Fd-g];
 end
 
 
-function rho = alt_2_rho(x,g,delta_T) % pressure at a given altitude above sea-level (estimate) Temperature shift
+function rho = alt_2_rho(x,g,delta_T) % pressure at a given altitude above sea-level (estimate) Temperature shift (integrator version)
     P0 = 101325; %Pa
     L = .0065; %K/m
     T0 = 288.15; % K
@@ -42,7 +42,8 @@ function rho = alt_2_rho(x,g,delta_T) % pressure at a given altitude above sea-l
     T = (T0+delta_T) - L*x;
     rho = P/((R/M)*T);
 end
-function rho = alt_2_rho2(x,g) % pressure at a given altitude above sea-level (estimate) Temperature shift
+
+function rho = alt_2_rho2(x,g) % alt_2_rho as an array function where time stamps are explicit
     P0 = 101325; %Pa
     L = .0065; %K/m
     T0 = 288.15; % K
@@ -56,9 +57,9 @@ end
 
 maxHeight = odeset('Events', @myEvent);
 function [value, isterminal, direction] = myEvent(t, z)
-    value = (z(2) <= 0);
-    isterminal = 1;   % Stop the integration
-    direction  = 0;
+    value = z(2);     % velocity
+    isterminal = 1;   % stop integration
+    direction  = -1;  % only trigger when going + → -
 end
 
 function [h_end,t_end] = get_height(Cd_brakes,A_brakes_f2,delta_T,a,g,tspan,z0,event)
@@ -93,6 +94,7 @@ ylabel('Height ASL 1000 ft');
 %--------------------------------------------------------------------------
 
 %}
+
 
 A_brakes_10k = 0.236*a*a;
 [t,z] = ode45(@(t,z)freeFall_eom(t,z,g,Cd_brakes,A_brakes_10k,0),tspan,z0,maxHeight);
