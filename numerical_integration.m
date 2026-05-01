@@ -14,7 +14,7 @@ z0 = zCoast;
 tspan = [0 120];
 
 function dz = freeFall_eom(t,z,g,Cd_brakes,A_brakes,delta_T)
-    D = .5*a; %radius of the rocket, half a foot (m)"
+    D = .5*.3048; %diameter of rocket half a foot (m)"
     m = 50.12; % mass of rocket (kg)
     A = pi*(D/2)^2; % cross sectional area of rocket (m^2)
     Cd = .52; % drag coeff of rocket
